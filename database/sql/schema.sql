@@ -46,7 +46,17 @@ CREATE TYPE template_category AS ENUM (
     'marketing',
     'authentication'
 );
-
+CREATE TYPE template_status AS ENUM (
+    'pending',
+    'approved',
+    'rejected'
+);
+CREATE TYPE whatsapp_message_status AS ENUM (
+    'sent',
+    'delivered',
+    'read',
+    'failed'
+);
 
 CREATE TABLE tenants (
 
@@ -82,10 +92,14 @@ CREATE TABLE branches (
 
     updated_at TIMESTAMPTZ DEFAULT NOW(),
 
+
     CONSTRAINT fk_branch_tenant
         FOREIGN KEY (tenant_id)
         REFERENCES tenants(id)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT unique_tenant_branch
+    UNIQUE (tenant_id, branch_name)    
 );
 
 
@@ -103,7 +117,7 @@ CREATE TABLE contacts (
 
     email TEXT,
 
-    contact_type contact_type_enum NOT NULL
+    contact_type contact_type_enum NOT NULL,
 
     opted_in BOOLEAN DEFAULT TRUE,
 
@@ -171,9 +185,9 @@ CREATE TABLE templates (
 
     category template_category NOT NULL,
 
-    status TEXT DEFAULT 'pending',
+    status template_status DEFAULT 'pending',
 
-    version INTEGER DEFAULT 1,
+    version INTEGER NOT NULL DEFAULT 1,
 
     approved_at TIMESTAMPTZ,
 
@@ -184,8 +198,10 @@ CREATE TABLE templates (
     CONSTRAINT fk_template_tenant
         FOREIGN KEY (tenant_id)
         REFERENCES tenants(id)
-        ON DELETE CASCADE
-
+        ON DELETE CASCADE,
+    
+    CONSTRAINT unique_template_version
+    UNIQUE (tenant_id, template_name, version)
 );
 
 CREATE TABLE message_queue (
@@ -320,7 +336,7 @@ CREATE TABLE tenant_settings (
 
     tenant_id UUID NOT NULL UNIQUE,
 
-    business_type TEXT,
+    business_type TEXT NOT NULL,
 
     timezone TEXT DEFAULT 'Asia/Kolkata',
 
@@ -351,7 +367,7 @@ CREATE TABLE message_logs (
 
     whatsapp_message_id TEXT,
 
-    status TEXT,
+    status whatsapp_message_status,
 
     sent_at TIMESTAMPTZ,
 
